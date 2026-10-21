@@ -23,3 +23,4 @@ dotnet publish -c Release -r win-x64 --self-contained true
 - Double-click a movable card to send it to its foundation when possible.
 - Use **F2** for a new game, **H** for a hint, and **Ctrl+Z** to undo.
 - Choose draw-one or draw-three from the **Game** menu.
+- Choose **View > Theme** to switch between dark and light appearance. Dark mode is the default, and your choice is saved for future launches.

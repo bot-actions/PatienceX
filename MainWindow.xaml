@@ -6,8 +6,8 @@
         Width="1260" Height="900"
         MinWidth="960" MinHeight="700"
         WindowStartupLocation="CenterScreen"
-        Background="#071E19"
-        Foreground="{StaticResource Ink}"
+        Background="{DynamicResource WindowSurface}"
+        Foreground="{DynamicResource Ink}"
         FontFamily="Segoe UI"
         UseLayoutRounding="True">
     <Grid>
@@ -20,7 +20,7 @@
         </Grid.RowDefinitions>
 
         <Menu Grid.Row="0" Padding="12,0">
-            <MenuItem Header="_Game" Foreground="#F3F7F4">
+            <MenuItem Header="_Game" Foreground="{DynamicResource MenuText}">
                 <MenuItem Header="_New Game" InputGestureText="F2" Click="NewGame_Click" />
                 <MenuItem Header="_Restart Game" Click="Restart_Click" />
                 <Separator />
@@ -29,13 +29,21 @@
                 <Separator />
                 <MenuItem Header="E_xit" Click="Exit_Click" />
             </MenuItem>
-            <MenuItem Header="_Move" Foreground="#F3F7F4">
+            <MenuItem Header="_Move" Foreground="{DynamicResource MenuText}">
                 <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" Click="Undo_Click" />
                 <MenuItem Header="_Hint" InputGestureText="H" Click="Hint_Click" />
             </MenuItem>
-            <MenuItem Header="_Help" Foreground="#F3F7F4">
+            <MenuItem Header="_Help" Foreground="{DynamicResource MenuText}">
                 <MenuItem Header="_How to Play" Click="HowToPlay_Click" />
                 <MenuItem Header="_About PatienceX" Click="About_Click" />
+            </MenuItem>
+            <MenuItem Header="_View" Foreground="{DynamicResource MenuText}">
+                <MenuItem Header="_Theme">
+                    <MenuItem x:Name="DarkThemeMenuItem" Header="_Dark" IsCheckable="True"
+                              Click="DarkTheme_Click" />
+                    <MenuItem x:Name="LightThemeMenuItem" Header="_Light" IsCheckable="True"
+                              Click="LightTheme_Click" />
+                </MenuItem>
             </MenuItem>
         </Menu>
 
@@ -46,22 +54,22 @@
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Patience" FontSize="25" FontWeight="Bold" Foreground="#F3F7F4" />
+                    <TextBlock Text="Patience" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource TitleInk}" />
                     <TextBlock Text="X" FontSize="25" FontWeight="Bold" Foreground="#73D6A5" />
                 </StackPanel>
                 <TextBlock Text="KLONDIKE  ·  CLASSIC SOLITAIRE" FontSize="10" FontWeight="SemiBold"
-                           Foreground="#9BB2A8" Margin="1,1,0,0" />
+                           Foreground="{DynamicResource MutedInk}" Margin="1,1,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="↶  Undo" Margin="0,0,10,0" Click="Undo_Click" />
                 <Button Content="✦  Hint" Margin="0,0,10,0" Click="Hint_Click" />
-                <Button Content="+  New game" Background="#236347" BorderBrush="#327B58"
+                <Button Content="+  New game" Foreground="White" Background="#236347" BorderBrush="#327B58"
                         Padding="17,9" Click="NewGame_Click" />
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="2" Margin="28,0,28,12" Background="#102C24" CornerRadius="12"
-                BorderBrush="#224438" BorderThickness="1">
+        <Border Grid.Row="2" Margin="28,0,28,12" Background="{DynamicResource Panel}" CornerRadius="12"
+                BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1">
             <Grid Margin="18,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -70,27 +78,27 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="SCORE" FontSize="10" FontWeight="Bold" Foreground="#8DA99B"
+                    <TextBlock Text="SCORE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource StatLabel}"
                                VerticalAlignment="Center" />
                     <TextBlock x:Name="ScoreText" Text="0" FontSize="19" FontWeight="SemiBold"
                                Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="MOVES" FontSize="10" FontWeight="Bold" Foreground="#8DA99B"
+                    <TextBlock Text="MOVES" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource StatLabel}"
                                VerticalAlignment="Center" />
                     <TextBlock x:Name="MovesText" Text="0" FontSize="19" FontWeight="SemiBold"
                                Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="TIME" FontSize="10" FontWeight="Bold" Foreground="#8DA99B"
+                    <TextBlock Text="TIME" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource StatLabel}"
                                VerticalAlignment="Center" />
                     <TextBlock x:Name="TimeText" Text="00:00" FontSize="19" FontWeight="SemiBold"
                                Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
-                <Border Grid.Column="3" Background="#193B30" CornerRadius="7" Padding="10,5"
+                <Border Grid.Column="3" Background="{DynamicResource BadgeSurface}" CornerRadius="7" Padding="10,5"
                         VerticalAlignment="Center">
                     <TextBlock x:Name="DrawModeText" Text="DRAW 1" FontSize="10"
-                               FontWeight="Bold" Foreground="#A9DDBF" />
+                               FontWeight="Bold" Foreground="{DynamicResource BadgeText}" />
                 </Border>
             </Grid>
         </Border>
@@ -125,9 +133,9 @@
 
         <Grid Grid.Row="4" Margin="30,0">
             <TextBlock x:Name="StatusText" Text="Welcome to PatienceX. Select a card, then select where it should go."
-                       Foreground="#9BB2A8" FontSize="11" VerticalAlignment="Center" />
+                       Foreground="{DynamicResource MutedInk}" FontSize="11" VerticalAlignment="Center" />
             <TextBlock Text="F2  NEW GAME     ·     H  HINT     ·     CTRL+Z  UNDO"
-                       Foreground="#597568" FontSize="9" FontWeight="SemiBold"
+                       Foreground="{DynamicResource FooterInk}" FontSize="9" FontWeight="SemiBold"
                        HorizontalAlignment="Right" VerticalAlignment="Center" />
         </Grid>
     </Grid>

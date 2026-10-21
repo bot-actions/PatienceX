@@ -1,8 +1,12 @@
 using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -23,10 +27,17 @@ public partial class MainWindow : Window
     private bool _dropAnimationPending;
     private bool _isDropAnimating;
     private bool _hasStarted;
+    private bool _isDarkTheme = true;
+    private static readonly string ThemeSettingsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PatienceX",
+        "settings.json");
 
     public MainWindow()
     {
         InitializeComponent();
+        _isDarkTheme = LoadThemePreference();
+        ApplyTheme(_isDarkTheme);
         _game.NewGame();
         _timer.Tick += (_, _) => UpdateStats();
         _timer.Start();
@@ -34,6 +45,110 @@ public partial class MainWindow : Window
         UpdateStats();
         UpdateModeMenu();
     }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        SetTitleBarTheme(_isDarkTheme);
+    }
+
+    private static bool LoadThemePreference()
+    {
+        if (!File.Exists(ThemeSettingsPath))
+            return true;
+
+        try
+        {
+            var settings = JsonSerializer.Deserialize<ThemeSettings>(File.ReadAllText(ThemeSettingsPath));
+            return settings?.IsDark ?? true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            MessageBox.Show(
+                $"The saved appearance setting could not be read. Dark mode will be used.\n\n{exception.Message}",
+                "PatienceX Appearance", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return true;
+        }
+    }
+
+    private void ApplyTheme(bool isDark)
+    {
+        _isDarkTheme = isDark;
+        SetBrush("Ink", isDark ? "#F3F7F4" : "#1C2A24");
+        SetBrush("MutedInk", isDark ? "#9BB2A8" : "#596B62");
+        SetBrush("Panel", isDark ? "#102C24" : "#F2F5F3");
+        SetBrush("PanelHover", isDark ? "#193B30" : "#E4EBE7");
+        SetBrush("WindowSurface", isDark ? "#071E19" : "#F6F8F7");
+        SetBrush("MenuBarSurface", isDark ? "#0A211B" : "#E8EEEA");
+        SetBrush("MenuSurface", isDark ? "#102C24" : "#FFFFFF");
+        SetBrush("MenuText", isDark ? "#F3F7F4" : "#1C2A24");
+        SetBrush("MenuHighlight", isDark ? "#193B30" : "#DCE8E1");
+        SetBrush("MenuHighlightText", isDark ? "#F3F7F4" : "#1C2A24");
+        SetBrush("PanelBorder", isDark ? "#224438" : "#CAD7D0");
+        SetBrush("StatLabel", isDark ? "#8DA99B" : "#52645B");
+        SetBrush("BadgeSurface", isDark ? "#193B30" : "#DFEAE4");
+        SetBrush("BadgeText", isDark ? "#A9DDBF" : "#285740");
+        SetBrush("FooterInk", isDark ? "#597568" : "#64776D");
+        SetBrush("TitleInk", isDark ? "#F3F7F4" : "#22342B");
+        SetBrush(SystemColors.MenuBrushKey, isDark ? "#102C24" : "#FFFFFF");
+        SetBrush(SystemColors.MenuTextBrushKey, isDark ? "#F3F7F4" : "#1C2A24");
+        SetBrush(SystemColors.MenuHighlightBrushKey, isDark ? "#193B30" : "#DCE8E1");
+        SetBrush(SystemColors.HighlightBrushKey, isDark ? "#193B30" : "#DCE8E1");
+        SetBrush(SystemColors.HighlightTextBrushKey, isDark ? "#F3F7F4" : "#1C2A24");
+        DarkThemeMenuItem.IsChecked = isDark;
+        LightThemeMenuItem.IsChecked = !isDark;
+        SetTitleBarTheme(isDark);
+    }
+
+    private static void SetBrush(object key, string color)
+    {
+        Application.Current.Resources[key] =
+            new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
+
+    private void SaveThemePreference()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ThemeSettingsPath)!);
+            File.WriteAllText(ThemeSettingsPath, JsonSerializer.Serialize(new ThemeSettings(_isDarkTheme)));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this,
+                $"The appearance changed, but the preference could not be saved.\n\n{exception.Message}",
+                "PatienceX Appearance", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void DarkTheme_Click(object sender, RoutedEventArgs e) => ChangeTheme(true);
+    private void LightTheme_Click(object sender, RoutedEventArgs e) => ChangeTheme(false);
+
+    private void ChangeTheme(bool isDark)
+    {
+        ApplyTheme(isDark);
+        SaveThemePreference();
+    }
+
+    private void SetTitleBarTheme(bool isDark)
+    {
+        if (!IsLoaded && PresentationSource.FromVisual(this) is not HwndSource)
+            return;
+
+        var source = (HwndSource?)PresentationSource.FromVisual(this);
+        if (source is null)
+            return;
+
+        var darkMode = isDark ? 1 : 0;
+        var result = DwmSetWindowAttribute(source.Handle, 20, ref darkMode, sizeof(int));
+        if (result != 0)
+            _ = DwmSetWindowAttribute(source.Handle, 19, ref darkMode, sizeof(int));
+    }
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int valueSize);
+
+    private sealed record ThemeSettings(bool IsDark);
 
     private void RenderBoard()
     {

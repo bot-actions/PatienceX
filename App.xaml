@@ -8,10 +8,27 @@
         <SolidColorBrush x:Key="Panel" Color="#102C24" />
         <SolidColorBrush x:Key="PanelHover" Color="#193B30" />
         <SolidColorBrush x:Key="Accent" Color="#73D6A5" />
+        <SolidColorBrush x:Key="WindowSurface" Color="#071E19" />
+        <SolidColorBrush x:Key="MenuBarSurface" Color="#0A211B" />
+        <SolidColorBrush x:Key="MenuSurface" Color="#102C24" />
+        <SolidColorBrush x:Key="MenuText" Color="#F3F7F4" />
+        <SolidColorBrush x:Key="MenuHighlight" Color="#193B30" />
+        <SolidColorBrush x:Key="MenuHighlightText" Color="#F3F7F4" />
+        <SolidColorBrush x:Key="PanelBorder" Color="#224438" />
+        <SolidColorBrush x:Key="StatLabel" Color="#8DA99B" />
+        <SolidColorBrush x:Key="BadgeSurface" Color="#193B30" />
+        <SolidColorBrush x:Key="BadgeText" Color="#A9DDBF" />
+        <SolidColorBrush x:Key="FooterInk" Color="#597568" />
+        <SolidColorBrush x:Key="TitleInk" Color="#F3F7F4" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.MenuBrushKey}" Color="#102C24" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="#F3F7F4" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.MenuHighlightBrushKey}" Color="#193B30" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#193B30" />
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#F3F7F4" />
         <Style TargetType="{x:Type Button}">
-            <Setter Property="Foreground" Value="{StaticResource Ink}" />
-            <Setter Property="Background" Value="{StaticResource Panel}" />
-            <Setter Property="BorderBrush" Value="#315247" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Panel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="14,8" />
             <Setter Property="FontSize" Value="13" />
@@ -31,8 +48,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{StaticResource PanelHover}" />
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#4C806C" />
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource PanelHover}" />
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource PanelBorder}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.78" />
@@ -46,17 +63,93 @@
             </Setter>
         </Style>
         <Style TargetType="{x:Type Menu}">
-            <Setter Property="Background" Value="#0A211B" />
-            <Setter Property="Foreground" Value="#111111" />
+            <Setter Property="Background" Value="{DynamicResource MenuBarSurface}" />
+            <Setter Property="Foreground" Value="{DynamicResource MenuText}" />
         </Style>
         <Style TargetType="{x:Type MenuItem}">
-            <Setter Property="Foreground" Value="#111111" />
+            <Setter Property="Foreground" Value="{DynamicResource MenuText}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="12,7" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type MenuItem}">
+                        <Grid>
+                            <Border x:Name="ItemBorder"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="4"
+                                    Padding="{TemplateBinding Padding}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="16" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="CheckMark" Text="✓"
+                                               Foreground="{TemplateBinding Foreground}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Visibility="Collapsed" />
+                                    <ContentPresenter Grid.Column="1"
+                                                      ContentSource="Header"
+                                                      RecognizesAccessKey="True"
+                                                      VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2"
+                                               Text="{TemplateBinding InputGestureText}"
+                                               Foreground="{TemplateBinding Foreground}"
+                                               Opacity="0.75"
+                                               Margin="18,0,4,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SubmenuArrow"
+                                               Grid.Column="3"
+                                               Text="›"
+                                               FontSize="16"
+                                               Foreground="{TemplateBinding Foreground}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
+                            <Popup x:Name="PART_Popup"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Placement="Bottom"
+                                   PopupAnimation="Fade">
+                                <Border Background="{DynamicResource MenuSurface}"
+                                        BorderBrush="{DynamicResource PanelBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="3">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background"
+                                        Value="{DynamicResource MenuHighlight}" />
+                                <Setter Property="Foreground" Value="{DynamicResource MenuHighlightText}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="HasItems" Value="True">
+                                <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="PART_Popup" Property="Placement" Value="Right" />
+                            </Trigger>
+                            <Trigger Property="Role" Value="{x:Static MenuItemRole.TopLevelHeader}">
+                                <Setter TargetName="SubmenuArrow" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
             <Style.Triggers>
                 <Trigger Property="IsHighlighted" Value="True">
-                    <Setter Property="Background" Value="#E7F1EB" />
-                    <Setter Property="Foreground" Value="#111111" />
+                    <Setter Property="Background" Value="{DynamicResource MenuHighlight}" />
+                    <Setter Property="Foreground" Value="{DynamicResource MenuHighlightText}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
