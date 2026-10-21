@@ -18,3 +18,4 @@ C:\Users\mlambooy\Development\PatienceX\obj\Debug\net8.0-windows\refint\Patience
 C:\Users\mlambooy\Development\PatienceX\obj\Debug\net8.0-windows\PatienceX.pdb
 C:\Users\mlambooy\Development\PatienceX\obj\Debug\net8.0-windows\PatienceX.genruntimeconfig.cache
 C:\Users\mlambooy\Development\PatienceX\obj\Debug\net8.0-windows\ref\PatienceX.dll
+C:\Users\mlambooy\Development\PatienceX\obj\Debug\net8.0-windows\PatienceX.sourcelink.json

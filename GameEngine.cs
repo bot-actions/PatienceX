@@ -54,6 +54,7 @@ public readonly record struct SuggestedMove(CardSource Source, PileKind Destinat
 public sealed class GameEngine
 {
     private readonly Stack<GameSnapshot> _history = new();
+    private readonly List<MoveRecord> _hintMoveHistory = [];
     private int _seed;
     private MoveRecord? _lastMove;
 
@@ -74,6 +75,7 @@ public sealed class GameEngine
         DrawCount = drawCount is 3 ? 3 : 1;
         _seed = seed ?? Random.Shared.Next(1, int.MaxValue);
         _history.Clear();
+        _hintMoveHistory.Clear();
         _lastMove = null;
         Score = 0;
         Moves = 0;
@@ -186,6 +188,7 @@ public sealed class GameEngine
         destination.AddRange(movingCards);
         _lastMove = new MoveRecord(source, PileKind.Tableau, destinationIndex,
             destinationStartIndex, movingCards.Count, movingCards[0].Suit, movingCards[0].Rank);
+        RememberHintMove(_lastMove);
         FinishMove();
         return true;
     }
@@ -212,6 +215,7 @@ public sealed class GameEngine
         destination.AddRange(movingCards);
         _lastMove = new MoveRecord(source, PileKind.Foundation, foundationIndex,
             destinationStartIndex, movingCards.Count, movingCards[0].Suit, movingCards[0].Rank);
+        RememberHintMove(_lastMove);
         Score += 10;
         FinishMove();
         return true;
@@ -238,6 +242,8 @@ public sealed class GameEngine
         Score = snapshot.Score;
         Moves = snapshot.Moves;
         _lastMove = snapshot.LastMove;
+        _hintMoveHistory.Clear();
+        _hintMoveHistory.AddRange(snapshot.HintMoveHistory);
         return true;
     }
 
@@ -246,8 +252,10 @@ public sealed class GameEngine
         if (Waste.Count > 0)
         {
             var wasteSource = new CardSource(PileKind.Waste, 0, Waste.Count - 1);
-            if (CanMoveToFoundation(wasteSource))
-                return new SuggestedMove(wasteSource, PileKind.Foundation, FindFoundationForCard(Waste[^1]));
+            var foundationIndex = FindFoundationForCard(Waste[^1]);
+            if (CanMoveToFoundation(wasteSource) &&
+                !IsPreviouslyReversedMove(wasteSource, PileKind.Foundation, foundationIndex))
+                return new SuggestedMove(wasteSource, PileKind.Foundation, foundationIndex);
         }
 
         for (var column = 0; column < Tableau.Length; column++)
@@ -255,8 +263,10 @@ public sealed class GameEngine
             if (Tableau[column].Count == 0)
                 continue;
             var source = new CardSource(PileKind.Tableau, column, Tableau[column].Count - 1);
-            if (CanMoveToFoundation(source))
-                return new SuggestedMove(source, PileKind.Foundation, FindFoundationForCard(Tableau[column][^1]));
+            var foundationIndex = FindFoundationForCard(Tableau[column][^1]);
+            if (CanMoveToFoundation(source) &&
+                !IsPreviouslyReversedMove(source, PileKind.Foundation, foundationIndex))
+                return new SuggestedMove(source, PileKind.Foundation, foundationIndex);
         }
 
         var visibleSources = new List<CardSource>();
@@ -281,16 +291,22 @@ public sealed class GameEngine
         foreach (var source in visibleSources)
         {
             var card = GetCard(source)!;
+            if (source.Kind == PileKind.Foundation && card.Rank == 1)
+                continue;
+
             for (var column = 0; column < Tableau.Length; column++)
             {
                 if (!CanMoveToTableau(source, column) ||
-                    IsImmediateReverse(source, PileKind.Tableau, column))
+                    IsPreviouslyReversedMove(source, PileKind.Tableau, column))
                     continue;
 
                 var destinationIsEmpty = Tableau[column].Count == 0;
                 var revealsFaceDownCard = source.Kind == PileKind.Tableau &&
                     source.CardIndex > 0 &&
                     !Tableau[source.PileIndex][source.CardIndex - 1].FaceUp;
+                if (destinationIsEmpty && source.Kind == PileKind.Tableau && !revealsFaceDownCard)
+                    continue;
+
                 var priority = revealsFaceDownCard ? 0 :
                     destinationIsEmpty && card.Rank == 13 ? 1 :
                     source.Kind == PileKind.Waste ? 2 :
@@ -319,23 +335,21 @@ public sealed class GameEngine
             : destination[^1].Rank == card.Rank + 1 && destination[^1].IsRed != card.IsRed;
     }
 
-    private bool IsImmediateReverse(CardSource source, PileKind destination, int destinationIndex)
+    private bool IsPreviouslyReversedMove(CardSource source, PileKind destination, int destinationIndex)
     {
-        if (_lastMove is not { } previous ||
-            previous.Destination != source.Kind ||
-            previous.DestinationIndex != source.PileIndex ||
-            destination != previous.Source.Kind ||
-            destinationIndex != previous.Source.PileIndex)
-            return false;
-
         var sourcePile = GetPile(source.Kind, source.PileIndex);
-        if (source.CardIndex != previous.DestinationStartIndex ||
-            source.CardIndex + previous.CardCount != sourcePile.Count)
-            return false;
-
+        var movingCardCount = sourcePile.Count - source.CardIndex;
         var firstCard = sourcePile[source.CardIndex];
-        return firstCard.Suit == previous.FirstCardSuit &&
-               firstCard.Rank == previous.FirstCardRank;
+        return _hintMoveHistory.Any(previous =>
+        {
+            if (destination != previous.Source.Kind ||
+                destinationIndex != previous.Source.PileIndex ||
+                previous.CardCount != movingCardCount)
+                return false;
+
+            return firstCard.Suit == previous.FirstCardSuit &&
+                   firstCard.Rank == previous.FirstCardRank;
+        });
     }
 
     private bool HasAnyLegalMoves()
@@ -452,7 +466,16 @@ public sealed class GameEngine
             Tableau.Select(CopyPile).ToArray(),
             Score,
             Moves,
-            _lastMove));
+            _lastMove,
+            _hintMoveHistory.ToArray()));
+    }
+
+    private void RememberHintMove(MoveRecord? move)
+    {
+        if (move is null)
+            return;
+
+        _hintMoveHistory.Add(move);
     }
 
     private List<Card> GetPile(PileKind kind, int index) => kind switch
@@ -472,7 +495,8 @@ public sealed class GameEngine
         List<Card>[] Tableau,
         int Score,
         int Moves,
-        MoveRecord? LastMove);
+        MoveRecord? LastMove,
+        MoveRecord[] HintMoveHistory);
 
     private sealed record MoveRecord(
         CardSource Source,

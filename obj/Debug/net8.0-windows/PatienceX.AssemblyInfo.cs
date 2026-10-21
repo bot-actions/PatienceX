@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PatienceX")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+81eb9b6fdee78034e1ebb96d78eb4f1f72dd123e")]
 [assembly: System.Reflection.AssemblyProductAttribute("PatienceX")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PatienceX")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
