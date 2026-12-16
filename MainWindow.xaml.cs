@@ -313,13 +313,14 @@ public partial class MainWindow : Window
 
     private void DrawWaste(double x, double y, double width, double height)
     {
-        var shown = _game.DrawCount == 3
-            ? _game.Waste.Skip(Math.Max(0, _game.Waste.Count - 3)).ToList()
-            : _game.Waste.TakeLast(1).ToList();
-        for (var i = 0; i < shown.Count; i++)
+        var shownCount = _game.DrawCount == 3
+            ? Math.Min(3, _game.Waste.Count)
+            : Math.Min(1, _game.Waste.Count);
+        var firstCardIndex = _game.Waste.Count - shownCount;
+        for (var i = 0; i < shownCount; i++)
         {
-            var cardIndex = _game.Waste.Count - shown.Count + i;
-            DrawCard(shown[i], x + i * Math.Min(20, width * 0.24), y, width, height,
+            var cardIndex = firstCardIndex + i;
+            DrawCard(_game.Waste[cardIndex], x + i * Math.Min(20, width * 0.24), y, width, height,
                 new CardSource(PileKind.Waste, 0, cardIndex));
         }
     }
@@ -840,9 +841,9 @@ public partial class MainWindow : Window
             _hasStarted = true;
             _clock.Start();
             var drawnCardCount = stockWasEmpty ? 0 : _game.Waste.Count - wasteCountBeforeDraw;
-            StatusText.Text = _game.Stock.Count == 0
-                ? "Stock recycled. Keep building your sequences."
-                : $"Drew {_game.DrawCount} card{(_game.DrawCount == 1 ? "" : "s")}.";
+            StatusText.Text = drawnCardCount > 0
+                ? $"Drew {drawnCardCount} card{(drawnCardCount == 1 ? "" : "s")}."
+                : "Stock recycled. Keep building your sequences.";
             RenderBoard();
             if (drawnCardCount > 0)
                 AnimateWasteDeal(wasteCountBeforeDraw, _game.Waste.Count);
@@ -955,6 +956,8 @@ public partial class MainWindow : Window
             _selected = null;
             _selectedFoundation = -1;
             StatusText.Text = "Last move undone.";
+            if (_hasStarted)
+                _clock.Start();
             RenderBoard();
             UpdateStats();
             CheckForWin();

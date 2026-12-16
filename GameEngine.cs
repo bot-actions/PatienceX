@@ -81,12 +81,16 @@ public sealed class GameEngine
         Moves = 0;
         Stock = [];
         Waste = [];
-        Foundations = Enumerable.Range(0, 4).Select(_ => new List<Card>()).ToArray();
-        Tableau = Enumerable.Range(0, 7).Select(_ => new List<Card>()).ToArray();
+        Foundations = [new List<Card>(), new List<Card>(), new List<Card>(), new List<Card>()];
+        Tableau = [new List<Card>(), new List<Card>(), new List<Card>(), new List<Card>(), new List<Card>(), new List<Card>(), new List<Card>()];
 
-        var deck = (from suit in Enum.GetValues<Suit>()
-                    from rank in Enumerable.Range(1, 13)
-                    select new Card(suit, rank)).ToList();
+        var suits = Enum.GetValues<Suit>();
+        var deck = new List<Card>(52);
+        foreach (var suit in suits)
+        {
+            for (var rank = 1; rank <= 13; rank++)
+                deck.Add(new Card(suit, rank));
+        }
         var random = new Random(_seed);
         for (var i = deck.Count - 1; i > 0; i--)
         {
@@ -160,13 +164,27 @@ public sealed class GameEngine
         return source.Kind switch
         {
             PileKind.Waste => source.CardIndex == Waste.Count - 1,
-            PileKind.Foundation => source.CardIndex == Foundations[source.PileIndex].Count - 1,
-            PileKind.Tableau => source.CardIndex >= 0 &&
+            PileKind.Foundation => source.PileIndex >= 0 &&
+                                   source.PileIndex < Foundations.Length &&
+                                   Foundations[source.PileIndex].Count > 0 &&
+                                   source.CardIndex == Foundations[source.PileIndex].Count - 1,
+            PileKind.Tableau => source.PileIndex >= 0 &&
+                                source.PileIndex < Tableau.Length &&
+                                source.CardIndex >= 0 &&
                                 source.CardIndex < Tableau[source.PileIndex].Count &&
-                                Tableau[source.PileIndex].Skip(source.CardIndex).All(item => item.FaceUp) &&
-                                source.CardIndex == Tableau[source.PileIndex].FindIndex(item => ReferenceEquals(item, card)),
+                                IsFaceUpSequence(Tableau[source.PileIndex], source.CardIndex),
             _ => false
         };
+    }
+
+    private static bool IsFaceUpSequence(List<Card> pile, int startIndex)
+    {
+        for (var i = startIndex; i < pile.Count; i++)
+        {
+            if (!pile[i].FaceUp)
+                return false;
+        }
+        return true;
     }
 
     public bool TryMoveToTableau(CardSource source, int destinationIndex)
@@ -287,7 +305,8 @@ public sealed class GameEngine
                 visibleSources.Add(new CardSource(PileKind.Foundation, foundation, Foundations[foundation].Count - 1));
         }
 
-        var tableauMoves = new List<(int Priority, SuggestedMove Move)>();
+        SuggestedMove? bestTableauMove = null;
+        var bestPriority = int.MaxValue;
         foreach (var source in visibleSources)
         {
             var card = GetCard(source)!;
@@ -311,14 +330,15 @@ public sealed class GameEngine
                     destinationIsEmpty && card.Rank == 13 ? 1 :
                     source.Kind == PileKind.Waste ? 2 :
                     source.Kind == PileKind.Tableau ? 3 : 4;
-                tableauMoves.Add((priority, new SuggestedMove(source, PileKind.Tableau, column)));
+                if (priority < bestPriority)
+                {
+                    bestPriority = priority;
+                    bestTableauMove = new SuggestedMove(source, PileKind.Tableau, column);
+                }
             }
         }
 
-        return tableauMoves
-            .OrderBy(candidate => candidate.Priority)
-            .Select(candidate => (SuggestedMove?)candidate.Move)
-            .FirstOrDefault();
+        return bestTableauMove;
     }
 
     private bool CanMoveToTableau(CardSource source, int destinationIndex)
@@ -340,16 +360,18 @@ public sealed class GameEngine
         var sourcePile = GetPile(source.Kind, source.PileIndex);
         var movingCardCount = sourcePile.Count - source.CardIndex;
         var firstCard = sourcePile[source.CardIndex];
-        return _hintMoveHistory.Any(previous =>
+        foreach (var previous in _hintMoveHistory)
         {
             if (destination != previous.Source.Kind ||
                 destinationIndex != previous.Source.PileIndex ||
                 previous.CardCount != movingCardCount)
-                return false;
+                continue;
 
-            return firstCard.Suit == previous.FirstCardSuit &&
-                   firstCard.Rank == previous.FirstCardRank;
-        });
+            if (firstCard.Suit == previous.FirstCardSuit &&
+                firstCard.Rank == previous.FirstCardRank)
+                return true;
+        }
+        return false;
     }
 
     private bool HasAnyLegalMoves()
@@ -486,7 +508,13 @@ public sealed class GameEngine
         _ => []
     };
 
-    private static List<Card> CopyPile(IEnumerable<Card> cards) => cards.Select(card => card.Copy()).ToList();
+    private static List<Card> CopyPile(IEnumerable<Card> cards)
+    {
+        var copy = new List<Card>();
+        foreach (var card in cards)
+            copy.Add(card.Copy());
+        return copy;
+    }
 
     private sealed record GameSnapshot(
         List<Card> Stock,
