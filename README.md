@@ -16,6 +16,12 @@ To publish a self-contained 64-bit Windows build:
 dotnet publish -c Release -r win-x64 --self-contained true
 ```
 
+## Android
+
+The Android app is in the `android` directory and can be opened in Android Studio. The prebuilt APK is `PatienceX.apk` in the repository root and supports Android 5.0 (API 21) and later.
+
+On a phone, tap a card and then its destination pile, or drag the card onto a pile. Use **Undo**, **Hint**, and **New** at the top of the screen.
+
 ## Controls
 
 - Click the stock to draw or recycle cards.

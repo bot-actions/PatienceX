@@ -1,0 +1,1737 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>PatienceX</title>
+  <style>
+    :root {
+      --safe-top: 0px;
+      --safe-right: 0px;
+      --safe-bottom: 0px;
+      --safe-left: 0px;
+    }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f3f7f4;
+      background: #0c4433;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #app {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 38%, #176849 0%, #10523b 65%, #0c4433 100%);
+    }
+    header {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(8px + max(var(--safe-top), env(safe-area-inset-top)))
+               calc(12px + max(var(--safe-right), env(safe-area-inset-right)))
+               8px
+               calc(12px + max(var(--safe-left), env(safe-area-inset-left)));
+      background: rgba(8, 40, 31, 0.72);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .brand {
+      line-height: 1;
+      min-width: 0;
+    }
+    .brand strong {
+      font-size: clamp(17px, 4.6vw, 21px);
+      letter-spacing: -0.4px;
+      white-space: nowrap;
+    }
+    .brand strong span {
+      color: #73d6a5;
+    }
+    .brand small {
+      display: block;
+      margin-top: 4px;
+      color: #aebdb6;
+      font-size: 8px;
+      letter-spacing: 1.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    button {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #f3f7f4;
+      padding: 8px 10px;
+      min-height: 36px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button.primary {
+      background: #236347;
+      border-color: #36805e;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    button:disabled {
+      opacity: 0.42;
+      transform: none;
+    }
+    #stats {
+      flex: none;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      align-items: center;
+      height: 44px;
+      margin: 6px calc(8px + max(var(--safe-right), env(safe-area-inset-right))) 4px calc(8px + max(var(--safe-left), env(safe-area-inset-left)));
+      padding: 0 10px;
+      background: rgba(10, 33, 27, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+    }
+    .stat {
+      font-size: 9px;
+      color: #9fb3aa;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .stat b {
+      display: block;
+      margin-top: 1px;
+      font-size: 15px;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    #mode {
+      justify-self: end;
+      border-radius: 7px;
+      padding: 6px 8px;
+      background: #18382d;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 10px;
+      font-weight: 900;
+      color: #c3d7cd;
+      letter-spacing: 0.4px;
+    }
+    #board {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      touch-action: none;
+      margin: 0 max(var(--safe-right), env(safe-area-inset-right)) 0 max(var(--safe-left), env(safe-area-inset-left));
+    }
+    .pile {
+      position: absolute;
+      border-radius: 7px;
+    }
+    .slot {
+      border: 1.5px solid rgba(221, 242, 232, 0.24);
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(221, 242, 232, 0.25);
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .slot.stock-recycle {
+      color: rgba(221, 242, 232, 0.55);
+      font-size: 20px;
+      border-style: dashed;
+    }
+    .slot.drop-hover, .card.drop-hover {
+      outline: 3px solid #73d6a5;
+      outline-offset: -2px;
+      box-shadow: 0 0 14px rgba(115, 214, 165, 0.45);
+    }
+    .card {
+      position: absolute;
+      border-radius: 7px;
+      background: #fbfaf5;
+      color: #1f2722;
+      border: 1px solid rgba(19, 45, 35, 0.38);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      padding: 3px 4px;
+      overflow: hidden;
+      will-change: transform;
+    }
+    .card.red {
+      color: #c22b30;
+    }
+    .card.back {
+      background: repeating-linear-gradient(45deg, #225e48, #225e48 4px, #2b7258 4px, #2b7258 8px);
+      border: 2px solid #e8efe9;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.26);
+    }
+    .card.back::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 4px;
+      border: 1px solid rgba(232, 239, 233, 0.35);
+      pointer-events: none;
+    }
+    .card.waste-under {
+      pointer-events: none;
+      filter: brightness(0.95);
+    }
+    .card.waste-under .card-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      font-size: clamp(11px, calc(var(--card-width) * 0.22), 16px);
+    }
+    .card.waste-under .center {
+      display: none;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      line-height: 1;
+      font-weight: 800;
+      font-size: clamp(12px, calc(var(--card-width) * 0.25), 18px);
+      letter-spacing: -0.5px;
+      z-index: 1;
+    }
+    .card-head .suit-sm {
+      font-size: 0.92em;
+      font-family: "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+      font-variant-emoji: text;
+    }
+    .center {
+      position: absolute;
+      inset: 24% 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(20px, calc(var(--card-width) * 0.38), 38px);
+      line-height: 1;
+      font-family: "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
+      font-variant-emoji: text;
+      pointer-events: none;
+    }
+    .card.dragging-origin {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    .drag-layer {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 2000;
+      transform-origin: top left;
+      will-change: transform;
+    }
+    .drag-layer .card {
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+    }
+    .card.selected {
+      outline: 3px solid #73d6a5;
+      outline-offset: -3px;
+      box-shadow: 0 0 12px rgba(115, 214, 165, 0.5);
+    }
+    .card.hinted, .slot.hinted {
+      outline: 3px solid #ffd166;
+      outline-offset: -3px;
+      box-shadow: 0 0 12px rgba(255, 209, 102, 0.55);
+    }
+    .card.hinted-dest, .slot.hinted-dest {
+      outline: 3px dashed #73d6a5;
+      outline-offset: -3px;
+      box-shadow: 0 0 12px rgba(115, 214, 165, 0.5);
+    }
+    #autoFinishBtn {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2a7b57, #1d5d42);
+      border: 1px solid #73d6a5;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    #autoFinishBtn.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #status {
+      flex: none;
+      min-height: 36px;
+      padding: 8px calc(12px + max(var(--safe-right), env(safe-area-inset-right)))
+               calc(8px + max(var(--safe-bottom), env(safe-area-inset-bottom)))
+               calc(12px + max(var(--safe-left), env(safe-area-inset-left)));
+      color: #b9c9c1;
+      background: rgba(7, 36, 27, 0.78);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 20, 15, 0.62);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px 12px calc(18px + max(var(--safe-bottom), env(safe-area-inset-bottom)));
+      z-index: 50;
+    }
+    .overlay-backdrop.show {
+      display: flex;
+    }
+    .overlay-backdrop.center-modal {
+      align-items: center;
+    }
+    .sheet {
+      width: min(340px, 100%);
+      padding: 16px;
+      border-radius: 16px;
+      background: #102c24;
+      border: 1px solid #315d4c;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+    }
+    .sheet h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: #f3f7f4;
+    }
+    .sheet p {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: #b2c5bc;
+      line-height: 1.4;
+    }
+    .sheet-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sheet-row {
+      display: flex;
+      gap: 8px;
+    }
+    .sheet-row button {
+      flex: 1;
+    }
+    .win-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(8, 28, 22, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+    .win-stats div span {
+      display: block;
+      font-size: 9px;
+      color: #9fb3aa;
+      font-weight: 800;
+    }
+    .win-stats div b {
+      display: block;
+      margin-top: 3px;
+      font-size: 16px;
+      color: #73d6a5;
+    }
+    #banner {
+      position: absolute;
+      z-index: 30;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      padding: 9px 14px;
+      border-radius: 9px;
+      background: rgba(49, 37, 32, 0.94);
+      border: 1px solid #d8a06f;
+      color: #ffe0bc;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      display: none;
+      pointer-events: none;
+    }
+    #banner.win {
+      background: rgba(19, 62, 48, 0.94);
+      border-color: #73d6a5;
+      color: #c1f4d5;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="brand">
+        <strong>Patience<span>X</span></strong>
+        <small>KLONDIKE · CLASSIC SOLITAIRE</small>
+      </div>
+      <div class="top-actions">
+        <button id="undo" type="button">↶ Undo</button>
+        <button id="hint" type="button">✦ Hint</button>
+        <button id="new" type="button" class="primary">+ New</button>
+      </div>
+    </header>
+
+    <div id="stats">
+      <div class="stat">SCORE<b id="score">0</b></div>
+      <div class="stat">MOVES<b id="moves">0</b></div>
+      <div class="stat">TIME<b id="time">00:00</b></div>
+      <div id="mode" role="button" tabindex="0">DRAW 1</div>
+    </div>
+
+    <main id="board">
+      <div id="banner"></div>
+      <button id="autoFinishBtn" type="button">✦ Auto-Finish</button>
+    </main>
+
+    <div id="status">Tap a card or drag it onto a pile. Double-tap to send home.</div>
+  </div>
+
+  <div id="newOverlay" class="overlay-backdrop">
+    <div class="sheet">
+      <h3>Start a new game</h3>
+      <p>Choose draw mode or replay the current deal.</p>
+      <div class="sheet-col">
+        <div class="sheet-row">
+          <button data-draw="1" class="primary" type="button">Draw 1</button>
+          <button data-draw="3" type="button">Draw 3</button>
+        </div>
+        <button id="restartDeal" type="button">Restart Current Deal</button>
+        <button id="cancelNew" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="winOverlay" class="overlay-backdrop center-modal">
+    <div class="sheet">
+      <h3>Victory! All cards home</h3>
+      <p>You cleared the deck.</p>
+      <div class="win-stats">
+        <div><span>SCORE</span><b id="winScore">0</b></div>
+        <div><span>MOVES</span><b id="winMoves">0</b></div>
+        <div><span>TIME</span><b id="winTime">00:00</b></div>
+      </div>
+      <div class="sheet-col">
+        <div class="sheet-row">
+          <button data-win-draw="1" class="primary" type="button">New Draw 1</button>
+          <button data-win-draw="3" type="button">New Draw 3</button>
+        </div>
+        <button id="closeWin" type="button">View Board</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const STORAGE_KEY = 'patiencex_state_v1';
+    const suits = ['♠︎', '♥︎', '♦︎', '♣︎'];
+    const names = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+    let drawCount = 1;
+    let stock = [];
+    let waste = [];
+    let foundations = [[], [], [], []];
+    let tableau = [[], [], [], [], [], [], []];
+    let selected = null;
+    let hintCards = [];
+    let hintDest = null;
+    let history = [];
+    let hintMoveHistory = [];
+    let score = 0;
+    let moves = 0;
+    let dealSeed = 1;
+    let rngState = 1;
+    let seconds = 0;
+    let timer = null;
+    let timerStarted = false;
+    let paused = false;
+    let autoFinishing = false;
+    let autoFinishTimer = null;
+    let lastTap = null;
+    let suppressBoardClickUntil = 0;
+    let activePointer = null;
+    let currentLayout = null;
+    let pileMetrics = [];
+
+    const board = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const timeEl = document.getElementById('time');
+    const scoreEl = document.getElementById('score');
+    const movesEl = document.getElementById('moves');
+    const modeEl = document.getElementById('mode');
+    const undoBtn = document.getElementById('undo');
+    const bannerEl = document.getElementById('banner');
+    const autoFinishBtn = document.getElementById('autoFinishBtn');
+    const newOverlay = document.getElementById('newOverlay');
+    const winOverlay = document.getElementById('winOverlay');
+
+    function isRed(suit) {
+      return suit === 1 || suit === 2;
+    }
+
+    function cardLabel(c) {
+      return `${names[c.rank - 1]}${suits[c.suit]}`;
+    }
+
+    function formatTime(secs) {
+      const m = String(Math.floor(secs / 60)).padStart(2, '0');
+      const s = String(secs % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerDisplay() {
+      timeEl.textContent = formatTime(seconds);
+    }
+
+    function stopTimer() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function ensureTimerRunning() {
+      if (paused || isWon() || timer !== null) return;
+      timerStarted = true;
+      timer = setInterval(() => {
+        if (paused || isWon()) return;
+        seconds++;
+        updateTimerDisplay();
+        if (seconds % 5 === 0) persistState();
+      }, 1000);
+    }
+
+    function randomSeeded() {
+      rngState = (rngState * 1664525 + 1013904223) >>> 0;
+      return rngState / 4294967296;
+    }
+
+    function snapshot() {
+      return JSON.stringify({
+        stock,
+        waste,
+        foundations,
+        tableau,
+        score,
+        moves,
+        drawCount,
+        hintMoveHistory
+      });
+    }
+
+    function restore(s) {
+      const v = JSON.parse(s);
+      stock = v.stock;
+      waste = v.waste;
+      foundations = v.foundations;
+      tableau = v.tableau;
+      score = v.score;
+      moves = v.moves;
+      drawCount = v.drawCount;
+      hintMoveHistory = v.hintMoveHistory || [];
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          stock,
+          waste,
+          foundations,
+          tableau,
+          score,
+          moves,
+          drawCount,
+          dealSeed,
+          seconds,
+          timerStarted,
+          history,
+          hintMoveHistory
+        }));
+      } catch (_) {}
+    }
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const v = JSON.parse(raw);
+        if (!v || !Array.isArray(v.tableau) || v.tableau.length !== 7 || !Array.isArray(v.foundations) || v.foundations.length !== 4) {
+          return false;
+        }
+        const won = v.foundations.every(p => p.length === 13);
+        if (won) return false;
+        stock = v.stock || [];
+        waste = v.waste || [];
+        foundations = v.foundations;
+        tableau = v.tableau;
+        score = Number(v.score) || 0;
+        moves = Number(v.moves) || 0;
+        drawCount = v.drawCount === 3 ? 3 : 1;
+        dealSeed = Number(v.dealSeed) || Date.now();
+        seconds = Number(v.seconds) || 0;
+        timerStarted = Boolean(v.timerStarted);
+        history = Array.isArray(v.history) ? v.history : [];
+        hintMoveHistory = Array.isArray(v.hintMoveHistory) ? v.hintMoveHistory : [];
+        selected = null;
+        hintCards = [];
+        hintDest = null;
+        updateTimerDisplay();
+        render();
+        if (timerStarted || moves > 0) ensureTimerRunning();
+        updateStatus('Resumed your previous game.');
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function syncOverlayState() {
+      const open = newOverlay.classList.contains('show') || winOverlay.classList.contains('show');
+      try {
+        window.AndroidBridge?.setOverlayOpen(open);
+      } catch (_) {}
+    }
+
+    function closeOverlays() {
+      newOverlay.classList.remove('show');
+      winOverlay.classList.remove('show');
+      syncOverlayState();
+    }
+
+    function stopAutoFinish() {
+      autoFinishing = false;
+      if (autoFinishTimer !== null) {
+        clearTimeout(autoFinishTimer);
+        autoFinishTimer = null;
+      }
+    }
+
+    function newGame(draw = drawCount, seedValue = null) {
+      stopAutoFinish();
+      stopTimer();
+      drawCount = draw === 3 ? 3 : 1;
+      history = [];
+      hintMoveHistory = [];
+      score = 0;
+      moves = 0;
+      seconds = 0;
+      timerStarted = false;
+      selected = null;
+      hintCards = [];
+      hintDest = null;
+      lastTap = null;
+      dealSeed = (seedValue != null ? seedValue : (Date.now() ^ Math.floor(Math.random() * 1e9))) >>> 0;
+      rngState = dealSeed;
+
+      stock = [];
+      waste = [];
+      foundations = [[], [], [], []];
+      tableau = [[], [], [], [], [], [], []];
+
+      for (let suit = 0; suit < 4; suit++) {
+        for (let rank = 1; rank <= 13; rank++) {
+          stock.push({ suit, rank, up: false });
+        }
+      }
+      for (let i = stock.length - 1; i > 0; i--) {
+        const j = Math.floor(randomSeeded() * (i + 1));
+        [stock[i], stock[j]] = [stock[j], stock[i]];
+      }
+      for (let i = 0; i < 7; i++) {
+        for (let j = 0; j <= i; j++) {
+          const c = stock.pop();
+          c.up = (j === i);
+          tableau[i].push(c);
+        }
+      }
+
+      closeOverlays();
+      hideBanner();
+      updateTimerDisplay();
+      updateStatus('New game. Drag a card or tap to move.');
+      render();
+      persistState();
+    }
+
+    function save() {
+      history.push(snapshot());
+      if (history.length > 120) history.shift();
+    }
+
+    function undo() {
+      stopAutoFinish();
+      if (!history.length) {
+        updateStatus('Nothing to undo.');
+        return;
+      }
+      restore(history.pop());
+      selected = null;
+      hintCards = [];
+      hintDest = null;
+      lastTap = null;
+      hideBanner();
+      render();
+      persistState();
+      updateStatus('Move undone.');
+    }
+
+    function isWon() {
+      return foundations.every(p => p.length === 13);
+    }
+
+    function drawStock() {
+      if (autoFinishing) return false;
+      if (stock.length === 0 && waste.length === 0) {
+        updateStatus('Stock and waste are empty.');
+        return false;
+      }
+      ensureTimerRunning();
+      save();
+      if (stock.length === 0) {
+        stock = waste.reverse().map(c => ({ ...c, up: false }));
+        waste = [];
+        score = Math.max(0, score - 100);
+        updateStatus('Stock recycled.');
+      } else {
+        let drawn = 0;
+        for (let i = 0; i < drawCount && stock.length; i++) {
+          const c = stock.pop();
+          c.up = true;
+          waste.push(c);
+          drawn++;
+        }
+        updateStatus(drawn === 1 ? `Drew ${cardLabel(waste[waste.length - 1])}.` : `Drew ${drawn} cards.`);
+      }
+      moves++;
+      selected = null;
+      hintCards = [];
+      hintDest = null;
+      lastTap = null;
+      render();
+      checkEnd();
+      persistState();
+      return true;
+    }
+
+    function sourceCards(src) {
+      if (!src) return [];
+      if (src.type === 'waste') return waste.length ? [waste[waste.length - 1]] : [];
+      if (src.type === 'foundation') {
+        const f = foundations[src.pile];
+        return f && f.length ? [f[f.length - 1]] : [];
+      }
+      if (src.type === 'tableau') {
+        const p = tableau[src.pile];
+        if (!p) return [];
+        const i = src.index ?? (p.length - 1);
+        if (i < 0 || i >= p.length || !p[i].up) return [];
+        for (let k = i; k < p.length; k++) {
+          if (!p[k].up) return [];
+        }
+        return p.slice(i);
+      }
+      return [];
+    }
+
+    function canOnTableau(cards, target) {
+      if (!cards.length || target < 0 || target >= 7) return false;
+      const c = cards[0];
+      const p = tableau[target];
+      if (!p.length) return c.rank === 13;
+      const top = p[p.length - 1];
+      return top.up && top.rank === c.rank + 1 && (isRed(top.suit) !== isRed(c.suit));
+    }
+
+    function canOnFoundation(card, index) {
+      if (!card || index < 0 || index >= 4) return false;
+      const p = foundations[index];
+      if (p.length === 0) return card.rank === 1;
+      const top = p[p.length - 1];
+      return top.suit === card.suit && top.rank === card.rank - 1;
+    }
+
+    function canMove(src, dest) {
+      if (!src || !dest) return false;
+      const cards = sourceCards(src);
+      if (!cards.length) return false;
+      if (dest.type === 'tableau') {
+        if (src.type === 'tableau' && src.pile === dest.pile) return false;
+        return canOnTableau(cards, dest.pile);
+      }
+      if (dest.type === 'foundation') {
+        if (src.type === 'foundation') return false;
+        return cards.length === 1 && canOnFoundation(cards[0], dest.pile);
+      }
+      return false;
+    }
+
+    function flipTableau() {
+      let flipped = 0;
+      for (const p of tableau) {
+        if (p.length && !p[p.length - 1].up) {
+          p[p.length - 1].up = true;
+          flipped++;
+        }
+      }
+      return flipped;
+    }
+
+    function recordHintMove(src, dest, cards) {
+      hintMoveHistory.push({
+        srcType: src.type,
+        srcPile: src.pile || 0,
+        destType: dest.type,
+        destPile: dest.pile || 0,
+        count: cards.length,
+        suit: cards[0].suit,
+        rank: cards[0].rank
+      });
+      if (hintMoveHistory.length > 40) hintMoveHistory.shift();
+    }
+
+    function move(src, dest) {
+      if (!canMove(src, dest)) return false;
+      const cards = sourceCards(src);
+      ensureTimerRunning();
+      save();
+
+      if (src.type === 'tableau') {
+        tableau[src.pile].splice(src.index ?? (tableau[src.pile].length - 1), cards.length);
+      } else if (src.type === 'waste') {
+        waste.pop();
+      } else if (src.type === 'foundation') {
+        foundations[src.pile].pop();
+      }
+
+      if (dest.type === 'tableau') {
+        tableau[dest.pile].push(...cards);
+        if (src.type === 'waste') score += 5;
+        else if (src.type === 'foundation') score = Math.max(0, score - 15);
+      } else if (dest.type === 'foundation') {
+        foundations[dest.pile].push(cards[0]);
+        score += 10;
+      }
+
+      const flipped = flipTableau();
+      if (flipped > 0) score += 5 * flipped;
+
+      recordHintMove(src, dest, cards);
+      moves++;
+      finishMove();
+      return true;
+    }
+
+    function findFoundationForCard(card) {
+      for (let i = 0; i < 4; i++) {
+        if (foundations[i].length > 0 && foundations[i][0].suit === card.suit) {
+          return canOnFoundation(card, i) ? i : -1;
+        }
+      }
+      if (card.rank === 1) {
+        for (let i = 0; i < 4; i++) {
+          if (foundations[i].length === 0) return i;
+        }
+      }
+      return -1;
+    }
+
+    function autoFoundation(src) {
+      if (src.type === 'foundation') return false;
+      const cards = sourceCards(src);
+      if (cards.length !== 1) return false;
+      const idx = findFoundationForCard(cards[0]);
+      if (idx >= 0) {
+        const ok = move(src, { type: 'foundation', pile: idx });
+        if (ok) updateStatus(`Sent ${cardLabel(cards[0])} to foundation.`);
+        return ok;
+      }
+      return false;
+    }
+
+    function finishMove() {
+      selected = null;
+      hintCards = [];
+      hintDest = null;
+      lastTap = null;
+      hideBanner();
+      render();
+      checkEnd();
+      persistState();
+    }
+
+    function canAutoFinish() {
+      if (isWon() || stock.length > 0 || waste.length > 0) return false;
+      return tableau.every(p => p.every(c => c.up));
+    }
+
+    function stepAutoFinish() {
+      if (!autoFinishing || isWon()) {
+        stopAutoFinish();
+        return;
+      }
+      let bestSrc = null;
+      let bestRank = 99;
+      let bestDest = -1;
+
+      for (let i = 0; i < 7; i++) {
+        const p = tableau[i];
+        if (!p.length) continue;
+        const c = p[p.length - 1];
+        const fIdx = findFoundationForCard(c);
+        if (fIdx >= 0 && c.rank < bestRank) {
+          bestRank = c.rank;
+          bestSrc = { type: 'tableau', pile: i, index: p.length - 1 };
+          bestDest = fIdx;
+        }
+      }
+      if (bestSrc && bestDest >= 0) {
+        move(bestSrc, { type: 'foundation', pile: bestDest });
+        if (!isWon()) {
+          autoFinishTimer = setTimeout(stepAutoFinish, 70);
+        } else {
+          stopAutoFinish();
+        }
+      } else {
+        stopAutoFinish();
+      }
+    }
+
+    function startAutoFinish() {
+      if (!canAutoFinish() || autoFinishing) return;
+      autoFinishing = true;
+      autoFinishBtn.classList.remove('show');
+      updateStatus('Auto-finishing...');
+      stepAutoFinish();
+    }
+
+    function hasAnyLegalMoves() {
+      if (stock.length > 0 || waste.length > 0) return true;
+      for (let i = 0; i < 7; i++) {
+        const p = tableau[i];
+        for (let j = 0; j < p.length; j++) {
+          if (!p[j].up) continue;
+          const src = { type: 'tableau', pile: i, index: j };
+          if (j === p.length - 1 && findFoundationForCard(p[j]) >= 0) return true;
+          for (let k = 0; k < 7; k++) {
+            if (k !== i && canOnTableau(sourceCards(src), k)) return true;
+          }
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        const f = foundations[i];
+        if (f.length > 0) {
+          const top = f[f.length - 1];
+          for (let k = 0; k < 7; k++) {
+            if (canOnTableau([top], k)) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function checkEnd() {
+      if (isWon()) {
+        stopAutoFinish();
+        stopTimer();
+        autoFinishBtn.classList.remove('show');
+        document.getElementById('winScore').textContent = score;
+        document.getElementById('winMoves').textContent = moves;
+        document.getElementById('winTime').textContent = formatTime(seconds);
+        winOverlay.classList.add('show');
+        syncOverlayState();
+        showBanner('VICTORY · All cards home', true);
+        updateStatus('You won!');
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        return;
+      }
+
+      autoFinishBtn.classList.toggle('show', canAutoFinish() && !autoFinishing);
+
+      if (!hasAnyLegalMoves()) {
+        showBanner('NO MORE MOVES · Undo or start a new game', false);
+        updateStatus('No more legal moves available.');
+      }
+    }
+
+    function isPreviouslyReversedMove(src, destType, destPile, cards) {
+      const first = cards[0];
+      for (const prev of hintMoveHistory) {
+        if (prev.srcType === destType &&
+            prev.srcPile === destPile &&
+            prev.count === cards.length &&
+            prev.suit === first.suit &&
+            prev.rank === first.rank) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function findHint() {
+      if (waste.length) {
+        const wCard = waste[waste.length - 1];
+        const fIdx = findFoundationForCard(wCard);
+        const src = { type: 'waste', pile: 0, index: waste.length - 1 };
+        if (fIdx >= 0 && !isPreviouslyReversedMove(src, 'foundation', fIdx, [wCard])) {
+          return { src, dest: { type: 'foundation', pile: fIdx } };
+        }
+      }
+
+      for (let i = 0; i < 7; i++) {
+        const p = tableau[i];
+        if (!p.length) continue;
+        const top = p[p.length - 1];
+        const src = { type: 'tableau', pile: i, index: p.length - 1 };
+        const fIdx = findFoundationForCard(top);
+        if (fIdx >= 0 && !isPreviouslyReversedMove(src, 'foundation', fIdx, [top])) {
+          return { src, dest: { type: 'foundation', pile: fIdx } };
+        }
+      }
+
+      const visible = [];
+      if (waste.length) {
+        visible.push({ type: 'waste', pile: 0, index: waste.length - 1 });
+      }
+      for (let i = 0; i < 7; i++) {
+        for (let j = 0; j < tableau[i].length; j++) {
+          if (tableau[i][j].up) {
+            visible.push({ type: 'tableau', pile: i, index: j });
+          }
+        }
+      }
+
+      let best = null;
+      let bestPriority = 999;
+
+      for (const src of visible) {
+        const cards = sourceCards(src);
+        if (!cards.length) continue;
+        const c = cards[0];
+        const revealsFaceDown = src.type === 'tableau' && src.index > 0 && !tableau[src.pile][src.index - 1].up;
+        const sitsOnFaceUp = src.type === 'tableau' && src.index > 0 && tableau[src.pile][src.index - 1].up;
+
+        // Avoid splitting an already-ordered face-up run unless it reveals or plays to foundation
+        if (sitsOnFaceUp) continue;
+
+        for (let k = 0; k < 7; k++) {
+          if (src.type === 'tableau' && src.pile === k) continue;
+          if (!canOnTableau(cards, k)) continue;
+          if (isPreviouslyReversedMove(src, 'tableau', k, cards)) continue;
+
+          const destEmpty = tableau[k].length === 0;
+          if (destEmpty && src.type === 'tableau' && !revealsFaceDown) continue;
+
+          const priority = revealsFaceDown ? 0
+            : (destEmpty && c.rank === 13) ? 1
+            : (src.type === 'waste') ? 2
+            : 3;
+          if (priority < bestPriority) {
+            bestPriority = priority;
+            best = { src, dest: { type: 'tableau', pile: k } };
+          }
+        }
+      }
+
+      if (best) return best;
+      if (stock.length > 0 || waste.length > 0) return { stock: true };
+      return null;
+    }
+
+    function showBanner(text, win) {
+      bannerEl.textContent = text;
+      bannerEl.classList.toggle('win', Boolean(win));
+      bannerEl.style.display = 'block';
+    }
+
+    function hideBanner() {
+      bannerEl.style.display = 'none';
+    }
+
+    function updateStatus(t) {
+      statusEl.textContent = t;
+    }
+
+    function layout() {
+      const w = board.clientWidth;
+      const h = board.clientHeight;
+      const gap = Math.max(3, Math.min(10, Math.round(w * 0.014)));
+      const marginX = Math.max(6, Math.min(16, Math.round(w * 0.018)));
+      const maxWByWidth = (w - marginX * 2 - gap * 6) / 7;
+      const maxHByHeight = Math.max(54, (h - 28) * 0.34);
+      const maxWByHeight = maxHByHeight / 1.4;
+      const cardW = Math.max(34, Math.floor(Math.min(maxWByWidth, maxWByHeight, 108)));
+      const cardH = Math.round(cardW * 1.4);
+      const topY = Math.max(6, Math.round(h * 0.014));
+      const rowGap = Math.max(10, Math.min(20, Math.round(h * 0.024)));
+      const bottomY = topY + cardH + rowGap;
+      const start = Math.round((w - (cardW * 7 + gap * 6)) / 2);
+      return { w, h, gap, cardW, cardH, topY, bottomY, start };
+    }
+
+    function computeColumnYs(pile, l) {
+      const len = pile.length;
+      if (len === 0) return [];
+      const baseDown = Math.max(7, Math.min(13, Math.round(l.cardH * 0.14)));
+      const baseUp = Math.max(22, Math.min(32, Math.round(l.cardH * 0.34)));
+
+      let downEdges = 0;
+      let upEdges = 0;
+      for (let j = 0; j < len - 1; j++) {
+        if (pile[j].up) upEdges++;
+        else downEdges++;
+      }
+
+      const maxSpan = Math.max(0, l.h - 8 - l.bottomY - l.cardH);
+      let downStep = baseDown;
+      let upStep = baseUp;
+      const rawSpan = downEdges * downStep + upEdges * upStep;
+
+      if (rawSpan > maxSpan && rawSpan > 0) {
+        // First compress face-down steps before squeezing face-up headers
+        const minDown = 4;
+        const neededDownRoom = maxSpan - upEdges * upStep;
+        if (downEdges > 0 && neededDownRoom >= downEdges * minDown) {
+          downStep = neededDownRoom / downEdges;
+        } else {
+          downStep = downEdges > 0 ? minDown : 0;
+          const remaining = Math.max(0, maxSpan - downEdges * downStep);
+          upStep = upEdges > 0 ? remaining / upEdges : 0;
+        }
+      }
+
+      const ys = [l.bottomY];
+      for (let j = 0; j < len - 1; j++) {
+        const step = pile[j].up ? upStep : downStep;
+        ys.push(ys[j] + step);
+      }
+      return ys;
+    }
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+
+    function buildCardNode(c, x, y, w, h, src, interactive = true) {
+      if (!c.up) {
+        const e = el('div', 'card back');
+        e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--card-width:${w}px`;
+        if (interactive && src) {
+          e.dataset.sourceType = src.type;
+          e.dataset.sourcePile = src.pile ?? '';
+          e.dataset.sourceIndex = src.index ?? '';
+          if (src.type === 'tableau') {
+            e.dataset.destinationType = 'tableau';
+            e.dataset.destinationPile = src.pile;
+          }
+          if (src.type === 'stock' && hintDest?.type === 'stock') {
+            e.classList.add('hinted');
+          }
+        }
+        return e;
+      }
+
+      const red = isRed(c.suit);
+      const e = el('div', 'card' + (red ? ' red' : ''));
+      e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--card-width:${w}px`;
+
+      if (interactive && src) {
+        e.dataset.sourceType = src.type;
+        e.dataset.sourcePile = src.pile ?? '';
+        e.dataset.sourceIndex = src.index ?? '';
+        if (src.type === 'tableau') {
+          e.dataset.destinationType = 'tableau';
+          e.dataset.destinationPile = src.pile;
+        } else if (src.type === 'foundation') {
+          e.dataset.destinationType = 'foundation';
+          e.dataset.destinationPile = src.pile;
+        }
+      } else {
+        e.classList.add('waste-under');
+      }
+
+      const head = el('div', 'card-head');
+      head.appendChild(el('span', 'rank', names[c.rank - 1]));
+      head.appendChild(el('span', 'suit-sm', suits[c.suit]));
+      e.appendChild(head);
+      e.appendChild(el('div', 'center', suits[c.suit]));
+
+      if (interactive && src) {
+        if (selected && selected.type === src.type && selected.pile === src.pile && selected.index === src.index) {
+          e.classList.add('selected');
+        }
+        if (hintCards.some(s => s.type === src.type && s.pile === src.pile && s.index === src.index)) {
+          e.classList.add('hinted');
+        }
+        if (hintDest && hintDest.type === src.type && hintDest.pile === src.pile &&
+            ((src.type === 'tableau' && src.index === tableau[src.pile].length - 1) || src.type === 'foundation')) {
+          e.classList.add('hinted-dest');
+        }
+      }
+      return e;
+    }
+
+    function registerPileHitbox(type, pile, left, top, width, height) {
+      pileMetrics.push({ type, pile, left, top, right: left + width, bottom: top + height });
+    }
+
+    function render() {
+      board.querySelectorAll('.pile,.slot,.card').forEach(e => e.remove());
+      pileMetrics = [];
+      const l = layout();
+      currentLayout = l;
+
+      // Tableau columns
+      for (let i = 0; i < 7; i++) {
+        const x = l.start + i * (l.cardW + l.gap);
+        const slot = el('div', 'pile slot', 'K');
+        slot.style.cssText = `left:${x}px;top:${l.bottomY}px;width:${l.cardW}px;height:${l.cardH}px`;
+        slot.dataset.destinationType = 'tableau';
+        slot.dataset.destinationPile = i;
+        if (hintDest && hintDest.type === 'tableau' && hintDest.pile === i && tableau[i].length === 0) {
+          slot.classList.add('hinted-dest');
+        }
+        board.appendChild(slot);
+
+        const ys = computeColumnYs(tableau[i], l);
+        tableau[i].forEach((c, j) => {
+          const node = buildCardNode(c, x, ys[j], l.cardW, l.cardH, { type: 'tableau', pile: i, index: j }, true);
+          board.appendChild(node);
+        });
+        const colBottom = ys.length ? ys[ys.length - 1] + l.cardH : l.bottomY + l.cardH;
+        registerPileHitbox('tableau', i, x, l.bottomY, l.cardW, colBottom - l.bottomY);
+      }
+
+      // Stock
+      const sx = l.start;
+      const stockIsEmptyRecyclable = stock.length === 0 && waste.length > 0;
+      const stockSlot = el('div', 'pile slot' + (stockIsEmptyRecyclable ? ' stock-recycle' : ''), stockIsEmptyRecyclable ? '↻' : '');
+      stockSlot.style.cssText = `left:${sx}px;top:${l.topY}px;width:${l.cardW}px;height:${l.cardH}px`;
+      stockSlot.dataset.stockSlot = '1';
+      if (hintDest?.type === 'stock' && stock.length === 0) {
+        stockSlot.classList.add('hinted');
+      }
+      board.appendChild(stockSlot);
+      if (stock.length) {
+        const topStock = { ...stock[stock.length - 1], up: false };
+        board.appendChild(buildCardNode(topStock, sx, l.topY, l.cardW, l.cardH, { type: 'stock', pile: 0, index: stock.length - 1 }, true));
+      }
+
+      // Waste (fan up to 3 in Draw 3 mode)
+      const wx = l.start + l.cardW + l.gap;
+      const wasteSlot = el('div', 'pile slot');
+      wasteSlot.style.cssText = `left:${wx}px;top:${l.topY}px;width:${l.cardW}px;height:${l.cardH}px`;
+      board.appendChild(wasteSlot);
+
+      if (waste.length) {
+        const visibleCount = drawCount === 3 ? Math.min(3, waste.length) : 1;
+        const startIdx = waste.length - visibleCount;
+        const fanStep = visibleCount > 1 ? Math.min(18, Math.round((l.cardW + l.gap) * 0.34)) : 0;
+        for (let k = 0; k < visibleCount; k++) {
+          const idx = startIdx + k;
+          const isTop = k === visibleCount - 1;
+          const cardX = wx + k * fanStep;
+          const node = buildCardNode(
+            waste[idx],
+            cardX,
+            l.topY,
+            l.cardW,
+            l.cardH,
+            isTop ? { type: 'waste', pile: 0, index: idx } : null,
+            isTop
+          );
+          board.appendChild(node);
+        }
+      }
+
+      // Foundations
+      for (let i = 0; i < 4; i++) {
+        const x = l.start + (3 + i) * (l.cardW + l.gap);
+        const slot = el('div', 'pile slot', 'A');
+        slot.style.cssText = `left:${x}px;top:${l.topY}px;width:${l.cardW}px;height:${l.cardH}px`;
+        slot.dataset.destinationType = 'foundation';
+        slot.dataset.destinationPile = i;
+        if (hintDest && hintDest.type === 'foundation' && hintDest.pile === i && foundations[i].length === 0) {
+          slot.classList.add('hinted-dest');
+        }
+        board.appendChild(slot);
+        if (foundations[i].length) {
+          const fTop = foundations[i][foundations[i].length - 1];
+          board.appendChild(buildCardNode(fTop, x, l.topY, l.cardW, l.cardH, { type: 'foundation', pile: i, index: foundations[i].length - 1 }, true));
+        }
+        registerPileHitbox('foundation', i, x, l.topY, l.cardW, l.cardH);
+      }
+
+      scoreEl.textContent = score;
+      movesEl.textContent = moves;
+      modeEl.textContent = `DRAW ${drawCount}`;
+      undoBtn.disabled = history.length === 0;
+    }
+
+    function onCardTap(src, c) {
+      if (src.type === 'tableau' && !c.up) {
+        updateStatus('That card is face down.');
+        return;
+      }
+
+      const now = performance.now();
+      if (lastTap &&
+          now - lastTap.time < 380 &&
+          lastTap.type === src.type &&
+          lastTap.pile === src.pile &&
+          lastTap.index === src.index) {
+        lastTap = null;
+        if (autoFoundation(src)) return;
+        selected = null;
+        hintCards = [];
+        hintDest = null;
+        render();
+        updateStatus(`${cardLabel(c)} cannot move to a foundation yet.`);
+        return;
+      }
+      lastTap = { type: src.type, pile: src.pile, index: src.index, time: now };
+
+      if (selected) {
+        const sameSource = selected.type === src.type && selected.pile === src.pile && selected.index === src.index;
+        if (sameSource) {
+          selected = null;
+          hintCards = [];
+          hintDest = null;
+          render();
+          updateStatus('Selection cleared.');
+          return;
+        }
+        const destination = src.type === 'tableau'
+          ? { type: 'tableau', pile: src.pile }
+          : src.type === 'foundation'
+            ? { type: 'foundation', pile: src.pile }
+            : null;
+        if (destination && !(selected.type === 'tableau' && src.type === 'tableau' && selected.pile === src.pile)) {
+          if (move(selected, destination)) {
+            updateStatus('Moved.');
+            return;
+          }
+          // Switch selection smoothly when tapping another movable card
+          selected = src;
+          hintCards = [];
+          hintDest = null;
+          render();
+          updateStatus(`Move not allowed. Selected ${cardLabel(c)}.`);
+          return;
+        }
+      }
+
+      selected = src;
+      hintCards = [];
+      hintDest = null;
+      render();
+      updateStatus(`${cardLabel(c)} selected. Tap a destination or double-tap to send home.`);
+    }
+
+    function onDest(dest) {
+      if (!selected) {
+        updateStatus('Select a card first, or drag a card onto a pile.');
+        return;
+      }
+      if (move(selected, dest)) {
+        updateStatus('Moved.');
+      } else {
+        updateStatus('That move is not allowed.');
+      }
+    }
+
+    function handleBoardTap(target) {
+      if (!target) return;
+      const stockCard = target.closest('.card[data-source-type="stock"]');
+      const stockSlot = target.closest('[data-stock-slot]');
+      if (stockCard || stockSlot) {
+        drawStock();
+        return;
+      }
+
+      const cardEl = target.closest('.card[data-source-type]');
+      if (cardEl) {
+        const src = {
+          type: cardEl.dataset.sourceType,
+          pile: Number(cardEl.dataset.sourcePile) || 0,
+          index: Number(cardEl.dataset.sourceIndex) || 0
+        };
+        const cards = sourceCards(src);
+        if (src.type === 'tableau') {
+          const cardObj = tableau[src.pile]?.[src.index];
+          if (cardObj) onCardTap(src, cardObj);
+        } else if (cards.length) {
+          onCardTap(src, cards[0]);
+        }
+        return;
+      }
+
+      const slotEl = target.closest('.slot[data-destination-type]');
+      if (slotEl) {
+        onDest({
+          type: slotEl.dataset.destinationType,
+          pile: Number(slotEl.dataset.destinationPile)
+        });
+      }
+    }
+
+    function findBestDropTarget(dragRect, src) {
+      const margin = 16;
+      const dragCx = (dragRect.left + dragRect.right) / 2;
+      const dragCy = (dragRect.top + dragRect.bottom) / 2;
+
+      let bestLegal = null;
+      let bestLegalScore = -1;
+      let bestAny = null;
+      let bestAnyScore = -1;
+
+      for (const m of pileMetrics) {
+        if (src.type === m.type && src.pile === m.pile) continue;
+        const left = m.left - margin;
+        const top = m.top - margin;
+        const right = m.right + margin;
+        const bottom = m.bottom + margin;
+        const ox = Math.max(0, Math.min(dragRect.right, right) - Math.max(dragRect.left, left));
+        const oy = Math.max(0, Math.min(dragRect.bottom, bottom) - Math.max(dragRect.top, top));
+        const overlap = ox * oy;
+        if (overlap <= 0) continue;
+
+        const cx = (m.left + m.right) / 2;
+        const cy = (m.top + m.bottom) / 2;
+        const dist = Math.hypot(dragCx - cx, dragCy - cy);
+        const scoreVal = overlap - dist * 0.25;
+
+        const dest = { type: m.type, pile: m.pile };
+        if (canMove(src, dest)) {
+          if (scoreVal > bestLegalScore) {
+            bestLegalScore = scoreVal;
+            bestLegal = dest;
+          }
+        } else if (scoreVal > bestAnyScore) {
+          bestAnyScore = scoreVal;
+          bestAny = dest;
+        }
+      }
+
+      return { bestLegal, bestAny };
+    }
+
+    function setHoverHighlight(dest) {
+      board.querySelectorAll('.drop-hover').forEach(el => el.classList.remove('drop-hover'));
+      if (!dest) return;
+      if (dest.type === 'foundation') {
+        const nodes = board.querySelectorAll(`[data-destination-type="foundation"][data-destination-pile="${dest.pile}"]`);
+        if (nodes.length) nodes[nodes.length - 1].classList.add('drop-hover');
+      } else if (dest.type === 'tableau') {
+        const nodes = board.querySelectorAll(`[data-destination-type="tableau"][data-destination-pile="${dest.pile}"]`);
+        if (nodes.length) nodes[nodes.length - 1].classList.add('drop-hover');
+      }
+    }
+
+    function startDragVisual(drag) {
+      const l = currentLayout || layout();
+      const boardRect = board.getBoundingClientRect();
+      const firstRect = drag.originNodes[0].getBoundingClientRect();
+      const layer = el('div', 'drag-layer');
+      layer.style.width = `${l.cardW}px`;
+
+      const step = Math.max(22, Math.min(32, Math.round(l.cardH * 0.34)));
+      drag.cards.forEach((c, idx) => {
+        const cardNode = buildCardNode(c, 0, idx * step, l.cardW, l.cardH, null, false);
+        cardNode.classList.remove('waste-under');
+        layer.appendChild(cardNode);
+      });
+
+      drag.originLeft = firstRect.left;
+      drag.originTop = firstRect.top;
+      drag.cardW = l.cardW;
+      drag.cardH = l.cardH + Math.max(0, drag.cards.length - 1) * step;
+      drag.boardRect = boardRect;
+      drag.layer = layer;
+      drag.originNodes.forEach(n => n.classList.add('dragging-origin'));
+      document.body.appendChild(layer);
+    }
+
+    function cleanupDrag(drag) {
+      if (drag.layer) drag.layer.remove();
+      drag.originNodes?.forEach(n => n.classList.remove('dragging-origin'));
+      board.querySelectorAll('.drop-hover').forEach(e => e.classList.remove('drop-hover'));
+    }
+
+    board.addEventListener('pointerdown', ev => {
+      if (autoFinishing || activePointer) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+
+      const cardEl = ev.target.closest('.card[data-source-type]');
+      const stockSlot = ev.target.closest('[data-stock-slot]');
+      const destSlot = ev.target.closest('.slot[data-destination-type]');
+
+      if (cardEl && cardEl.dataset.sourceType !== 'stock') {
+        const src = {
+          type: cardEl.dataset.sourceType,
+          pile: Number(cardEl.dataset.sourcePile) || 0,
+          index: Number(cardEl.dataset.sourceIndex) || 0
+        };
+        const cards = sourceCards(src);
+        if (cards.length) {
+          const originNodes = [cardEl];
+          if (src.type === 'tableau') {
+            for (let j = src.index + 1; j < tableau[src.pile].length; j++) {
+              const n = board.querySelector(`.card[data-source-type="tableau"][data-source-pile="${src.pile}"][data-source-index="${j}"]`);
+              if (n) originNodes.push(n);
+            }
+          }
+          activePointer = {
+            id: ev.pointerId,
+            kind: 'card',
+            startX: ev.clientX,
+            startY: ev.clientY,
+            src,
+            cards,
+            originNodes,
+            moved: false,
+            targetEl: ev.target
+          };
+          return;
+        }
+      }
+
+      if (cardEl || stockSlot || destSlot) {
+        activePointer = {
+          id: ev.pointerId,
+          kind: 'tap',
+          startX: ev.clientX,
+          startY: ev.clientY,
+          moved: false,
+          targetEl: ev.target
+        };
+      }
+    });
+
+    window.addEventListener('pointermove', ev => {
+      if (!activePointer || activePointer.id !== ev.pointerId) return;
+      const dx = ev.clientX - activePointer.startX;
+      const dy = ev.clientY - activePointer.startY;
+      if (!activePointer.moved && Math.hypot(dx, dy) > 8) {
+        activePointer.moved = true;
+        if (activePointer.kind === 'card') {
+          startDragVisual(activePointer);
+        }
+      }
+      if (activePointer.moved && activePointer.kind === 'card' && activePointer.layer) {
+        const x = activePointer.originLeft + dx;
+        const y = activePointer.originTop + dy;
+        activePointer.layer.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.04)`;
+
+        const br = activePointer.boardRect;
+        const dragRect = {
+          left: x - br.left,
+          top: y - br.top,
+          right: x - br.left + activePointer.cardW,
+          bottom: y - br.top + activePointer.cardH
+        };
+        const { bestLegal } = findBestDropTarget(dragRect, activePointer.src);
+        setHoverHighlight(bestLegal);
+      }
+    }, { passive: true });
+
+    window.addEventListener('pointerup', ev => {
+      if (!activePointer || activePointer.id !== ev.pointerId) return;
+      const drag = activePointer;
+      activePointer = null;
+      suppressBoardClickUntil = performance.now() + 350;
+
+      if (!drag.moved) {
+        handleBoardTap(drag.targetEl);
+        return;
+      }
+
+      if (drag.kind === 'card') {
+        const dx = ev.clientX - drag.startX;
+        const dy = ev.clientY - drag.startY;
+        const br = drag.boardRect;
+        const x = drag.originLeft + dx;
+        const y = drag.originTop + dy;
+        const dragRect = {
+          left: x - br.left,
+          top: y - br.top,
+          right: x - br.left + drag.cardW,
+          bottom: y - br.top + drag.cardH
+        };
+        const { bestLegal, bestAny } = findBestDropTarget(dragRect, drag.src);
+        cleanupDrag(drag);
+
+        if (bestLegal && move(drag.src, bestLegal)) {
+          updateStatus('Moved.');
+        } else if (bestAny) {
+          updateStatus('That move is not allowed.');
+          render();
+        } else {
+          render();
+        }
+      }
+    });
+
+    window.addEventListener('pointercancel', ev => {
+      if (!activePointer || activePointer.id !== ev.pointerId) return;
+      const drag = activePointer;
+      activePointer = null;
+      if (drag.kind === 'card') {
+        cleanupDrag(drag);
+        render();
+      }
+    });
+
+    board.addEventListener('click', ev => {
+      if (performance.now() < suppressBoardClickUntil) {
+        ev.stopPropagation();
+        ev.preventDefault();
+        return;
+      }
+      handleBoardTap(ev.target);
+    });
+
+    undoBtn.onclick = undo;
+
+    document.getElementById('hint').onclick = () => {
+      if (autoFinishing) return;
+      const h = findHint();
+      if (!h) {
+        updateStatus('No hints available.');
+        return;
+      }
+      if (h.stock) {
+        selected = null;
+        hintCards = [];
+        hintDest = { type: 'stock' };
+        render();
+        updateStatus('Hint: Draw from the stock.');
+        return;
+      }
+      selected = h.src;
+      hintCards = [h.src];
+      hintDest = h.dest;
+      render();
+      const srcCards = sourceCards(h.src);
+      const destName = h.dest.type === 'foundation'
+        ? 'a foundation'
+        : tableau[h.dest.pile].length
+          ? cardLabel(tableau[h.dest.pile][tableau[h.dest.pile].length - 1])
+          : 'an empty column';
+      updateStatus(`Hint: Move ${cardLabel(srcCards[0])} to ${destName}.`);
+    };
+
+    function openNewSheet() {
+      newOverlay.classList.add('show');
+      syncOverlayState();
+    }
+
+    document.getElementById('new').onclick = openNewSheet;
+    modeEl.onclick = openNewSheet;
+    document.getElementById('cancelNew').onclick = closeOverlays;
+    document.getElementById('restartDeal').onclick = () => newGame(drawCount, dealSeed);
+    newOverlay.addEventListener('click', ev => {
+      if (ev.target === newOverlay) closeOverlays();
+    });
+    document.querySelectorAll('[data-draw]').forEach(b => {
+      b.onclick = () => newGame(Number(b.dataset.draw));
+    });
+
+    document.querySelectorAll('[data-win-draw]').forEach(b => {
+      b.onclick = () => newGame(Number(b.dataset.winDraw));
+    });
+    document.getElementById('closeWin').onclick = closeOverlays;
+    winOverlay.addEventListener('click', ev => {
+      if (ev.target === winOverlay) closeOverlays();
+    });
+
+    autoFinishBtn.onclick = startAutoFinish;
+
+    window.addEventListener('resize', () => render());
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        paused = true;
+        stopTimer();
+        persistState();
+      } else {
+        paused = false;
+        if (timerStarted && !isWon()) ensureTimerRunning();
+      }
+    });
+
+    window.__setSafeAreaInsets = (top, right, bottom, left) => {
+      const root = document.documentElement.style;
+      root.setProperty('--safe-top', `${Math.max(0, top)}px`);
+      root.setProperty('--safe-right', `${Math.max(0, right)}px`);
+      root.setProperty('--safe-bottom', `${Math.max(0, bottom)}px`);
+      root.setProperty('--safe-left', `${Math.max(0, left)}px`);
+      requestAnimationFrame(() => render());
+    };
+
+    window.__onLifecycle = state => {
+      if (state === 'pause') {
+        paused = true;
+        stopTimer();
+        persistState();
+      } else if (state === 'resume') {
+        paused = false;
+        if (timerStarted && !isWon()) ensureTimerRunning();
+      }
+    };
+
+    window.__handleBack = () => {
+      if (newOverlay.classList.contains('show') || winOverlay.classList.contains('show')) {
+        closeOverlays();
+        return true;
+      }
+      return false;
+    };
+
+    if (!loadPersistedState()) {
+      newGame(1);
+    }
+  })();
+  </script>
+</body>
+</html>
